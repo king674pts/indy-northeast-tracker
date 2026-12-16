@@ -1,0 +1,195 @@
+{
+  "updated_utc": "2026-12-16T22:57:17.038570+00:00",
+  "resorts": {
+    "jay-peak": {
+      "open_trails": 64,
+      "total_trails": 81,
+      "open_trail_names": [
+        "Ullr's Dream",
+        "Jet",
+        " Haynes",
+        "Northway"
+      ]
+    },
+    "bolton-valley": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "magic-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "saskadena-six": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "burke-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "middlebury-snowbowl": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "cannon-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "waterville-valley": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "pats-peak": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "black-mountain-nh": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "ragged-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "saddleback": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "mt-abram": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "black-mountain-me": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "bigrock": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "west-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "greek-peak": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "titus-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "catamount": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "peekn-peak": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "swain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "whiteface": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "gore-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "belleayre": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "berkshire-east": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "bousquet": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "mohawk-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "blue-knob": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "montage-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "shawnee-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "bear-creek": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "tussey-mountain": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "canaan-valley": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "white-grass": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "mountain-creek": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "massanutten": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    },
+    "bryce-resort": {
+      "open_trails": 0,
+      "total_trails": 0,
+      "open_trail_names": []
+    }
+  }
+}
