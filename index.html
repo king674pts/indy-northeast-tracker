@@ -99,15 +99,22 @@
         fetch('data/resorts.json'),
         fetch('data/status.json').catch(() => null)
       ]);
+      if (!rResp.ok) throw new Error('Could not find data/resorts.json (HTTP ' + rResp.status + ')');
       resorts = await rResp.json();
       if (sResp && sResp.ok) statusData = await sResp.json();
     } catch (e) {
       console.error('Data load error:', e);
+      document.getElementById('resort-list').innerHTML =
+        `<p style="padding:12px;color:#fca5a5;font-size:0.85rem;">Error loading <code>data/resorts.json</code>: ${e.message}. Check that the file is inside a lowercase <code>data/</code> folder.</p>`;
+      return;
     }
 
     document.getElementById('last-updated').textContent = statusData.updated_utc
       ? 'Updated ' + new Date(statusData.updated_utc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : 'Awaiting first scrape';
+
+    // Render sidebar list immediately even while map tiles finish loading
+    render();
 
     if (map.loaded()) {
       setupMapLayers();
@@ -186,22 +193,20 @@
     const stVal = document.getElementById('state-filter').value;
     const tVal = document.getElementById('tier-filter').value;
 
-    const filtered = resorts.filter(r =>
-      (stVal === 'ALL' || r.state === stVal) &&
-      (tVal === 'ALL' || r.tier === tVal) &&
-      (!q || r.name.toLowerCase().includes(q))
-    );
-
-    let openRes = 0, totOpen = 0, totAll = 0;
-    const listEl = document.getElementById('resort-list');
-    listEl.innerHTML = '';
-    const feats = [];
-
-    filtered.forEach(r => {
-      const m = getResortMetrics(r);
-      if (m.open > 0) openRes++;
-      totOpen += m.open;
-      totAll += m.total;
+const filtered = resorts.filter(r =>
+(stVal === 'ALL' || r.state === stVal) &&
+(tVal === 'ALL' || r.tier === tVal) &&
+(!q || r.name.toLowerCase().includes(q))
+);
+let openRes = 0, totOpen = 0, totAll = 0;
+const listEl = document.getElementById('resort-list');
+listEl.innerHTML = '';
+const feats = [];
+filtered.forEach(r => {
+const m = getResortMetrics(r);
+if (m.open > 0) openRes++;
+totOpen += m.open;
+totAll += m.total;
 feats.push({
 type: 'Feature',
 properties: { id: r.id, name: r.name, open: m.open, pct: m.pct },
@@ -209,7 +214,7 @@ geometry: { type: 'Point', coordinates: [r.lon, r.lat] }
 });
 const card = document.createElement('div');
 card.className = 'resort-card' + (r.id === activeResortId ? ' active' : '');
-card.innerHTML = <div class="card-top"> <span class="card-title">${r.name} (${r.state})</span> <span class="badge ${r.tier}">${r.tier}</span> </div> <div class="progress-wrap"><div class="progress-fill" style="width:${m.pct}%"></div></div> <div class="card-sub"> <span>${m.total > 0 ?${m.open} / ${m.total} trails open: 'Status pending'}</span> <span>${m.total > 0 ?${m.pct}% : ''}</span> </div>;
+card.innerHTML = <div class="card-top"><span class="card-title">${r.name} (${r.state})</span><span class="badge ${r.tier}">${r.tier}</span></div><div class="progress-wrap"><div class="progress-fill" style="width:${m.pct}%"></div></div><div class="card-sub"><span>${m.total > 0 ? ${m.open} / ${m.total} trails open: 'Status pending'}</span><span>${m.total > 0 ?${m.pct}% : ''}</span></div>;
 card.onclick = () => selectResort(r.id);
 listEl.appendChild(card);
 });
