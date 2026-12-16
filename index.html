@@ -84,34 +84,98 @@
 </main>
 <script>
   let resorts = [], statusData = { updated_utc: null, resorts: {} }, activeResortId = null;
-  const map = new maplibregl.Map({ container: 'map', style: 'https://openfreemap.org', center: [-74.5, 42.5], zoom: 5.5 });
+
+  const map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://openfreemap.org',
+    center: [-74.5, 42.5],
+    zoom: 5.5
+  });
   map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
   async function init() {
     try {
-      const [rResp, sResp] = await Promise.all([fetch('data/resorts.json'), fetch('data/status.json').catch(() => null)]);
+      const [rResp, sResp] = await Promise.all([
+        fetch('data/resorts.json'),
+        fetch('data/status.json').catch(() => null)
+      ]);
       resorts = await rResp.json();
       if (sResp && sResp.ok) statusData = await sResp.json();
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error('Data load error:', e);
+    }
+
     document.getElementById('last-updated').textContent = statusData.updated_utc
       ? 'Updated ' + new Date(statusData.updated_utc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : 'Awaiting first scrape';
-    map.on('load', () => { setupMapLayers(); render(); });
+
+    if (map.loaded()) {
+      setupMapLayers();
+      render();
+    } else {
+      map.on('load', () => {
+        setupMapLayers();
+        render();
+      });
+    }
   }
 
   function getResortMetrics(r) {
     const st = statusData.resorts[r.id] || {};
-    const open = st.open_trails ?? 0, total = st.total_trails ?? 0;
-    return { open, total, pct: total > 0 ? Math.round((open / total) * 100) : 0, openNames: st.open_trail_names || [] };
+    const open = st.open_trails ?? 0;
+    const total = st.total_trails ?? 0;
+    return {
+      open,
+      total,
+      pct: total > 0 ? Math.round((open / total) * 100) : 0,
+      openNames: st.open_trail_names || []
+    };
   }
 
   function setupMapLayers() {
     map.addSource('resorts', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addSource('active-trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'trails-line', type: 'line', source: 'active-trails', filter: ['!', ['has', 'aerialway']], paint: { 'line-color': ['case', ['boolean', ['get', 'is_open'], false], '#10b981', '#64748b'], 'line-width': ['case', ['boolean', ['get', 'is_open'], false], 3.5, 2], 'line-opacity': 0.9 } });
-    map.addLayer({ id: 'lifts-line', type: 'line', source: 'active-trails', filter: ['has', 'aerialway'], paint: { 'line-color': '#f59e0b', 'line-width': 2, 'line-dasharray': [2, 2] } });
-    map.addLayer({ id: 'resort-circles', type: 'circle', source: 'resorts', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 7, 12, 12], 'circle-color': ['case', ['==', ['get', 'open'], 0], '#64748b', ['>=', ['get', 'pct'], 70], '#10b981', '#f59e0b'], 'circle-stroke-width': 2, 'circle-stroke-color': '#0f172a' } });
-    map.addLayer({ id: 'resort-labels', type: 'symbol', source: 'resorts', layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top' }, paint: { 'text-color': '#f8fafc', 'text-halo-color': '#0f172a', 'text-halo-width': 1.5 } });
+
+    map.addLayer({
+      id: 'trails-line',
+      type: 'line',
+      source: 'active-trails',
+      filter: ['!', ['has', 'aerialway']],
+      paint: {
+        'line-color': ['case', ['boolean', ['get', 'is_open'], false], '#10b981', '#64748b'],
+        'line-width': ['case', ['boolean', ['get', 'is_open'], false], 3.5, 2],
+        'line-opacity': 0.9
+      }
+    });
+
+    map.addLayer({
+      id: 'lifts-line',
+      type: 'line',
+      source: 'active-trails',
+      filter: ['has', 'aerialway'],
+      paint: { 'line-color': '#f59e0b', 'line-width': 2, 'line-dasharray': [2, 2] }
+    });
+
+    map.addLayer({
+      id: 'resort-circles',
+      type: 'circle',
+      source: 'resorts',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 7, 12, 12],
+        'circle-color': ['case', ['==', ['get', 'open'], 0], '#64748b', ['>=', ['get', 'pct'], 70], '#10b981', '#f59e0b'],
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#0f172a'
+      }
+    });
+
+    map.addLayer({
+      id: 'resort-labels',
+      type: 'symbol',
+      source: 'resorts',
+      layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top' },
+      paint: { 'text-color': '#f8fafc', 'text-halo-color': '#0f172a', 'text-halo-width': 1.5 }
+    });
+
     map.on('click', 'resort-circles', e => selectResort(e.features[0].properties.id));
     map.on('mouseenter', 'resort-circles', () => map.getCanvas().style.cursor = 'pointer');
     map.on('mouseleave', 'resort-circles', () => map.getCanvas().style.cursor = '');
@@ -121,29 +185,44 @@
     const q = document.getElementById('search-input').value.toLowerCase();
     const stVal = document.getElementById('state-filter').value;
     const tVal = document.getElementById('tier-filter').value;
-    const filtered = resorts.filter(r => (stVal === 'ALL' || r.state === stVal) && (tVal === 'ALL' || r.tier === tVal) && (!q || r.name.toLowerCase().includes(q)));
+
+    const filtered = resorts.filter(r =>
+      (stVal === 'ALL' || r.state === stVal) &&
+      (tVal === 'ALL' || r.tier === tVal) &&
+      (!q || r.name.toLowerCase().includes(q))
+    );
+
     let openRes = 0, totOpen = 0, totAll = 0;
     const listEl = document.getElementById('resort-list');
     listEl.innerHTML = '';
     const feats = [];
+
     filtered.forEach(r => {
       const m = getResortMetrics(r);
       if (m.open > 0) openRes++;
-      totOpen += m.open; totAll += m.total;
-      feats.push({ type: 'Feature', properties: { id: r.id, name: r.name, open: m.open, pct: m.pct }, geometry: { type: 'Point', coordinates: [r.lon, r.lat] } });
-      const card = document.createElement('div');
-      card.className = 'resort-card' + (r.id === activeResortId ? ' active' : '');
-      card.innerHTML = <div class="card-top"><span class="card-title">${r.name} (${r.state})</span><span class="badge ${r.tier}">${r.tier}</span></div><div class="progress-wrap"><div class="progress-fill" style="width:${m.pct}%"></div></div><div class="card-sub"><span>${m.total > 0 ? ${m.open} / ${m.total} trails open: 'Status pending'}</span><span>${m.total > 0 ?${m.pct}% : ''}</span></div>;
+      totOpen += m.open;
+      totAll += m.total;
+feats.push({
+type: 'Feature',
+properties: { id: r.id, name: r.name, open: m.open, pct: m.pct },
+geometry: { type: 'Point', coordinates: [r.lon, r.lat] }
+});
+const card = document.createElement('div');
+card.className = 'resort-card' + (r.id === activeResortId ? ' active' : '');
+card.innerHTML = <div class="card-top"> <span class="card-title">${r.name} (${r.state})</span> <span class="badge ${r.tier}">${r.tier}</span> </div> <div class="progress-wrap"><div class="progress-fill" style="width:${m.pct}%"></div></div> <div class="card-sub"> <span>${m.total > 0 ?${m.open} / ${m.total} trails open: 'Status pending'}</span> <span>${m.total > 0 ?${m.pct}% : ''}</span> </div>;
 card.onclick = () => selectResort(r.id);
 listEl.appendChild(card);
 });
 document.getElementById('stat-resorts').textContent = openRes;
 document.getElementById('stat-trails').textContent = totOpen;
 document.getElementById('stat-pct').textContent = (totAll > 0 ? Math.round((totOpen / totAll) * 100) : 0) + '%';
-if (map.getSource('resorts')) map.getSource('resorts').setData({ type: 'FeatureCollection', features: feats });
+if (map.getSource('resorts')) {
+map.getSource('resorts').setData({ type: 'FeatureCollection', features: feats });
+}
 }
 async function selectResort(id) {
-activeResortId = id; render();
+activeResortId = id;
+render();
 const r = resorts.find(x => x.id === id);
 if (!r) return;
 const m = getResortMetrics(r);
@@ -151,19 +230,35 @@ map.flyTo({ center: [r.lon, r.lat], zoom: 13.5, essential: true });
 const drawer = document.getElementById('detail-drawer');
 drawer.style.display = 'block';
 document.getElementById('drawer-title').textContent = ${r.name}, ${r.state};
-document.getElementById('drawer-stats').textContent = m.total > 0 ? ${m.open} of ${m.total} trails open (${m.pct}%) : 'No live trail count synced yet.';
+document.getElementById('drawer-stats').textContent = m.total > 0
+? ${m.open} of ${m.total} trails open (${m.pct}%)
+: 'No live trail count synced yet.';
 document.getElementById('drawer-link').href = r.trail_map_url;
-document.getElementById('drawer-trails').innerHTML = m.openNames.length ? m.openNames.map(n => <span class="pill">${n}</span>).join('') : 'Run-by-run list unavailable; check official trail map.';
+document.getElementById('drawer-trails').innerHTML = m.openNames.length
+? m.openNames.map(n => <span class="pill">${n}</span>).join('')
+: 'Run-by-run list unavailable; check official trail map.';
 try {
 const resp = await fetch(data/trails/${r.id}.geojson);
 if (resp.ok) {
 const geo = await resp.json();
 const openSet = new Set(m.openNames.map(n => n.trim().toLowerCase()));
-geo.features.forEach(f => f.properties.is_open = openSet.has((f.properties.name || '').trim().toLowerCase()));
+geo.features.forEach(f => {
+f.properties.is_open = openSet.has((f.properties.name || '').trim().toLowerCase());
+});
 map.getSource('active-trails').setData(geo);
-} else map.getSource('active-trails').setData({ type: 'FeatureCollection', features: [] });
-} catch { map.getSource('active-trails').setData({ type: 'FeatureCollection', features: [] }); }
+} else {
+map.getSource('active-trails').setData({ type: 'FeatureCollection', features: [] });
 }
-document.getElementById('close-drawer').onclick = () => { document.getElementById('detail-drawer').style.display = 'none'; activeResortId = null; render(); };
-['search-input', 'state-filter', 'tier-filter'].forEach(id => document.getElementById(id).addEventListener('input', render));
+} catch {
+map.getSource('active-trails').setData({ type: 'FeatureCollection', features: [] });
+}
+}
+document.getElementById('close-drawer').onclick = () => {
+document.getElementById('detail-drawer').style.display = 'none';
+activeResortId = null;
+render();
+};
+['search-input', 'state-filter', 'tier-filter'].forEach(id => {
+document.getElementById(id).addEventListener('input', render);
+});
 init();
