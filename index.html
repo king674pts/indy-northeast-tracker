@@ -133,3 +133,37 @@
       feats.push({ type: 'Feature', properties: { id: r.id, name: r.name, open: m.open, pct: m.pct }, geometry: { type: 'Point', coordinates: [r.lon, r.lat] } });
       const card = document.createElement('div');
       card.className = 'resort-card' + (r.id === activeResortId ? ' active' : '');
+      card.innerHTML = <div class="card-top"><span class="card-title">${r.name} (${r.state})</span><span class="badge ${r.tier}">${r.tier}</span></div><div class="progress-wrap"><div class="progress-fill" style="width:${m.pct}%"></div></div><div class="card-sub"><span>${m.total > 0 ? ${m.open} / ${m.total} trails open: 'Status pending'}</span><span>${m.total > 0 ?${m.pct}% : ''}</span></div>;
+card.onclick = () => selectResort(r.id);
+listEl.appendChild(card);
+});
+document.getElementById('stat-resorts').textContent = openRes;
+document.getElementById('stat-trails').textContent = totOpen;
+document.getElementById('stat-pct').textContent = (totAll > 0 ? Math.round((totOpen / totAll) * 100) : 0) + '%';
+if (map.getSource('resorts')) map.getSource('resorts').setData({ type: 'FeatureCollection', features: feats });
+}
+async function selectResort(id) {
+activeResortId = id; render();
+const r = resorts.find(x => x.id === id);
+if (!r) return;
+const m = getResortMetrics(r);
+map.flyTo({ center: [r.lon, r.lat], zoom: 13.5, essential: true });
+const drawer = document.getElementById('detail-drawer');
+drawer.style.display = 'block';
+document.getElementById('drawer-title').textContent = ${r.name}, ${r.state};
+document.getElementById('drawer-stats').textContent = m.total > 0 ? ${m.open} of ${m.total} trails open (${m.pct}%) : 'No live trail count synced yet.';
+document.getElementById('drawer-link').href = r.trail_map_url;
+document.getElementById('drawer-trails').innerHTML = m.openNames.length ? m.openNames.map(n => <span class="pill">${n}</span>).join('') : 'Run-by-run list unavailable; check official trail map.';
+try {
+const resp = await fetch(data/trails/${r.id}.geojson);
+if (resp.ok) {
+const geo = await resp.json();
+const openSet = new Set(m.openNames.map(n => n.trim().toLowerCase()));
+geo.features.forEach(f => f.properties.is_open = openSet.has((f.properties.name || '').trim().toLowerCase()));
+map.getSource('active-trails').setData(geo);
+} else map.getSource('active-trails').setData({ type: 'FeatureCollection', features: [] });
+} catch { map.getSource('active-trails').setData({ type: 'FeatureCollection', features: [] }); }
+}
+document.getElementById('close-drawer').onclick = () => { document.getElementById('detail-drawer').style.display = 'none'; activeResortId = null; render(); };
+['search-input', 'state-filter', 'tier-filter'].forEach(id => document.getElementById(id).addEventListener('input', render));
+init();
