@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indy Pass Northeast & Mid-Atlantic Terrain Tracker</title>
+  <script src="https://unpkg.com"></script>
+  <link href="https://unpkg.com" rel="stylesheet" />
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --open:#10b981; --partial:#f59e0b; --closed:#64748b; --accent:#38bdf8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; overflow:hidden; }
+    #sidebar { width:390px; max-width:100vw; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:10; }
+    header { padding:16px; border-bottom:1px solid var(--border); }
+    header h1 { font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+    .meta-row { display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); }
+    .summary-bar { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px 16px; background:rgba(15,23,42,0.5); border-bottom:1px solid var(--border); text-align:center; }
+    .stat-box strong { display:block; font-size:1.15rem; color:var(--accent); }
+    .stat-box span { font-size:0.72rem; color:var(--muted); text-transform:uppercase; }
+    .filters { padding:12px 16px; display:flex; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--border); }
+    input, select { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:0.85rem; }
+    input { flex:1 1 100%; }
+    select { flex:1; }
+    #resort-list { flex:1; overflow-y:auto; padding:8px 16px; }
+    .resort-card { padding:12px; margin-bottom:8px; background:rgba(15,23,42,0.6); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:border-color 0.15s; }
+    .resort-card:hover, .resort-card.active { border-color:var(--accent); }
+    .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .card-title { font-weight:600; font-size:0.95rem; }
+    .badge { font-size:0.7rem; padding:2px 6px; border-radius:4px; background:var(--border); text-transform:uppercase; }
+    .badge.allied { background:#3b82f633; color:#93c5fd; }
+    .progress-wrap { height:6px; background:#0f172a; border-radius:99px; overflow:hidden; margin:6px 0; }
+    .progress-fill { height:100%; background:var(--open); transition:width 0.3s; }
+    .card-sub { display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); }
+    #map { flex:1; position:relative; }
+    #detail-drawer { position:absolute; bottom:20px; right:20px; width:340px; max-height:60vh; overflow-y:auto; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; box-shadow:0 10px 25px rgba(0,0,0,0.5); display:none; z-index:20; }
+    #detail-drawer h2 { font-size:1.05rem; margin-bottom:4px; }
+    .close-btn { float:right; background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer; }
+    .trail-pills { display:flex; flex-wrap:wrap; gap:4px; margin-top:10px; }
+    .pill { font-size:0.72rem; padding:3px 7px; border-radius:4px; background:#10b98122; color:#6ee7b7; border:1px solid #10b98155; }
+    .legend { margin-top:10px; font-size:0.75rem; color:var(--muted); display:flex; gap:12px; }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+    a.map-link { display:inline-block; margin-top:10px; color:var(--accent); font-size:0.82rem; text-decoration:none; }
+    @media (max-width:768px) { body { flex-direction:column-reverse; } #sidebar { width:100%; height:50vh; } #map { height:50vh; } }
+  </style>
+</head>
+<body>
+<aside id="sidebar">
+  <header>
+    <h1>Indy Pass Northeast Terrain</h1>
+    <div class="meta-row"><span>Updates: 9AM • 12PM • 3PM EST</span><span id="last-updated">Syncing...</span></div>
+  </header>
+  <div class="summary-bar">
+    <div class="stat-box"><strong id="stat-resorts">0</strong><span>Resorts Open</span></div>
+    <div class="stat-box"><strong id="stat-trails">0</strong><span>Open Trails</span></div>
+    <div class="stat-box"><strong id="stat-pct">0%</strong><span>Terrain Open</span></div>
+  </div>
+  <div class="filters">
+    <input type="text" id="search-input" placeholder="Search resort..." />
+    <select id="state-filter">
+      <option value="ALL">All 10 States</option><option value="VT">Vermont (VT)</option><option value="NH">New Hampshire (NH)</option>
+      <option value="ME">Maine (ME)</option><option value="NY">New York (NY)</option><option value="MA">Massachusetts (MA)</option>
+      <option value="CT">Connecticut (CT)</option><option value="PA">Pennsylvania (PA)</option><option value="WV">West Virginia (WV)</option>
+      <option value="NJ">New Jersey (NJ)</option><option value="VA">Virginia (VA)</option>
+    </select>
+    <select id="tier-filter">
+      <option value="ALL">Full + Allied</option><option value="full">Full Indy Pass</option><option value="allied">Allied Resorts</option>
+    </select>
+  </div>
+  <div id="resort-list"></div>
+</aside>
+<main id="map">
+  <div id="detail-drawer">
+    <button class="close-btn" id="close-drawer">&times;</button>
+    <h2 id="drawer-title"></h2>
+    <div id="drawer-stats" style="font-size:0.85rem; color:#94a3b8;"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:#10b981"></i>Open Trail</span>
+      <span><i class="dot" style="background:#64748b"></i>Closed / Unmatched</span>
+      <span><i class="dot" style="background:#f59e0b"></i>Lift</span>
+    </div>
+    <a id="drawer-link" class="map-link" href="#" target="_blank" rel="noopener">View Official Trail Map &rarr;</a>
+    <div id="drawer-trails" class="trail-pills"></div>
+  </div>
+</main>
+<script>
+  let resorts = [], statusData = { updated_utc: null, resorts: {} }, activeResortId = null;
+  const map = new maplibregl.Map({ container: 'map', style: 'https://openfreemap.org', center: [-74.5, 42.5], zoom: 5.5 });
+  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+  async function init() {
+    try {
+      const [rResp, sResp] = await Promise.all([fetch('data/resorts.json'), fetch('data/status.json').catch(() => null)]);
+      resorts = await rResp.json();
+      if (sResp && sResp.ok) statusData = await sResp.json();
+    } catch (e) { console.error(e); }
+    document.getElementById('last-updated').textContent = statusData.updated_utc
+      ? 'Updated ' + new Date(statusData.updated_utc).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : 'Awaiting first scrape';
+    map.on('load', () => { setupMapLayers(); render(); });
+  }
+
+  function getResortMetrics(r) {
+    const st = statusData.resorts[r.id] || {};
+    const open = st.open_trails ?? 0, total = st.total_trails ?? 0;
+    return { open, total, pct: total > 0 ? Math.round((open / total) * 100) : 0, openNames: st.open_trail_names || [] };
+  }
+
+  function setupMapLayers() {
+    map.addSource('resorts', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addSource('active-trails', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'trails-line', type: 'line', source: 'active-trails', filter: ['!', ['has', 'aerialway']], paint: { 'line-color': ['case', ['boolean', ['get', 'is_open'], false], '#10b981', '#64748b'], 'line-width': ['case', ['boolean', ['get', 'is_open'], false], 3.5, 2], 'line-opacity': 0.9 } });
+    map.addLayer({ id: 'lifts-line', type: 'line', source: 'active-trails', filter: ['has', 'aerialway'], paint: { 'line-color': '#f59e0b', 'line-width': 2, 'line-dasharray': [2, 2] } });
+    map.addLayer({ id: 'resort-circles', type: 'circle', source: 'resorts', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 7, 12, 12], 'circle-color': ['case', ['==', ['get', 'open'], 0], '#64748b', ['>=', ['get', 'pct'], 70], '#10b981', '#f59e0b'], 'circle-stroke-width': 2, 'circle-stroke-color': '#0f172a' } });
+    map.addLayer({ id: 'resort-labels', type: 'symbol', source: 'resorts', layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top' }, paint: { 'text-color': '#f8fafc', 'text-halo-color': '#0f172a', 'text-halo-width': 1.5 } });
+    map.on('click', 'resort-circles', e => selectResort(e.features[0].properties.id));
+    map.on('mouseenter', 'resort-circles', () => map.getCanvas().style.cursor = 'pointer');
+    map.on('mouseleave', 'resort-circles', () => map.getCanvas().style.cursor = '');
+  }
+
+  function render() {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    const stVal = document.getElementById('state-filter').value;
+    const tVal = document.getElementById('tier-filter').value;
+    const filtered = resorts.filter(r => (stVal === 'ALL' || r.state === stVal) && (tVal === 'ALL' || r.tier === tVal) && (!q || r.name.toLowerCase().includes(q)));
+    let openRes = 0, totOpen = 0, totAll = 0;
+    const listEl = document.getElementById('resort-list');
+    listEl.innerHTML = '';
+    const feats = [];
+    filtered.forEach(r => {
+      const m = getResortMetrics(r);
+      if (m.open > 0) openRes++;
+      totOpen += m.open; totAll += m.total;
+      feats.push({ type: 'Feature', properties: { id: r.id, name: r.name, open: m.open, pct: m.pct }, geometry: { type: 'Point', coordinates: [r.lon, r.lat] } });
+      const card = document.createElement('div');
+      card.className = 'resort-card' + (r.id === activeResortId ? ' active' : '');
